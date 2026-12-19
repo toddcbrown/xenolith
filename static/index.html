@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XENOLITH // Non-Human Telemetry Observatory</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="monolith">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">XENOLITH</span>
+      <span class="brand-sub" id="statusBeacon">MONOLITH-IV // READY</span>
+    </div>
+    <nav class="nav" role="tablist">
+      <button class="active" data-view="attraktor"><span class="k">1</span>Attraktor</button>
+      <button data-view="metrology"><span class="k">2</span>Metrology</button>
+      <button data-view="twinsim"><span class="k">3</span>TwinSim</button>
+      <button data-view="thermal"><span class="k">4</span>Thermal</button>
+      <button data-view="spectrum"><span class="k">5</span>Spectrum</button>
+      <button data-view="oracle"><span class="k">6</span>Oracle</button>
+    </nav>
+    <div class="top-controls">
+      <select id="datasetSelect" class="ds-select" title="Active telemetry dataset"></select>
+      <select id="themeSelect" title="Optical polarity">
+        <option value="monolith">MONOLITH</option>
+        <option value="phosphor">PHOSPHOR</option>
+        <option value="abyss">ABYSS</option>
+        <option value="paper">PAPER</option>
+      </select>
+      <button id="audioToggleBtn" title="Toggle Web Audio synthesis [M]">Audio Off</button>
+      <button id="paletteBtn" title="Command palette [/]">/ Cmd</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Global KPI Strip -->
+    <section class="kpi-strip" id="globalKpis">
+      <div class="kpi"><div class="label">Normalized</div><div class="kpi-val" id="kpiNp">—</div><div class="kpi-sub" id="kpiVi">VI —</div></div>
+      <div class="kpi"><div class="label">CP / W'</div><div class="kpi-val" id="kpiCp">—</div><div class="kpi-sub" id="kpiWp">W' —</div></div>
+      <div class="kpi"><div class="label">W'bal Floor</div><div class="kpi-val" id="kpiWb">—</div><div class="kpi-sub" id="kpiWbSub">Skiba vs Bartram</div></div>
+      <div class="kpi"><div class="label">Effort Chaos</div><div class="kpi-val" id="kpiChaos">—</div><div class="kpi-sub" id="kpiEnt">H — bits</div></div>
+      <div class="kpi"><div class="label">Matches</div><div class="kpi-val" id="kpiMatches">—</div><div class="kpi-sub" id="kpiTss">TSS —</div></div>
+      <div class="kpi"><div class="label">Determinism</div><div class="kpi-val" id="kpiDet">—</div><div class="kpi-sub" id="kpiSig">XN-—</div></div>
+    </section>
+
+    <!-- VIEW 1: ATTRAKTOR (Phase-Space, Recurrence, W'bal Triple Shootout, Xenoglyph & Audio) -->
+    <section id="view-attraktor" class="view active">
+      <div class="grid-2">
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Takens 3D Delay Attractor</span>
+            <span class="meta" id="attrMeta">τ = — · [x(t), x(t+τ), x(t+2τ)]</span>
+          </div>
+          <canvas id="attractorCanvas" class="stage" width="760" height="340"></canvas>
+          <div class="scrubber-bar">
+            <button id="playToggleBtn">Play</button>
+            <button id="spinToggleBtn" class="active">Orbit</button>
+            <input type="range" id="scrubSlider" min="0" max="100" value="0" />
+            <span class="meta" id="scrubReadout">00:00 · — W</span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Recurrence Matrix &amp; Xenoglyph</span>
+            <div class="row">
+              <button id="glyphExportBtn">Export SVG</button>
+            </div>
+          </div>
+          <div class="grid-eq" style="margin-bottom:8px;">
+            <div>
+              <canvas id="recurrenceCanvas" class="stage" width="260" height="260"></canvas>
+              <div class="meta mt" id="rqaMeta">RR — · DET — · LAM —</div>
+            </div>
+            <div>
+              <canvas id="glyphCanvas" class="stage" width="260" height="260"></canvas>
+              <div class="meta mt" id="glyphMeta">SIG — · FOLDS —</div>
+            </div>
+          </div>
+          <div class="verdict" id="synthBox">
+            <div class="row-spread">
+              <span class="label label-bright">Audio Engine</span>
+              <select id="synthMode">
+                <option value="telemetry">Telemetry Sonifier</option>
+                <option value="sauna">Sauna / Deep Calm (Theta 6Hz)</option>
+                <option value="focus">Deep Focus (Beta 14Hz)</option>
+              </select>
+            </div>
+            <div class="slider-field mt" style="margin-bottom:0;">
+              <span class="label">Gain</span>
+              <input type="range" id="synthGain" min="0" max="100" value="35" />
+              <span class="val" id="synthGainVal">35%</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <article class="panel mb">
+        <div class="panel-head">
+          <span class="label label-bright">Triple-Model W'bal &amp; Power Trace</span>
+          <span class="meta">Skiba Differential vs Skiba Integral (2012) vs Bartram Elite Power-Law (2018)</span>
+        </div>
+        <canvas id="wbalCanvas" class="stage" width="1280" height="185"></canvas>
+      </article>
+
+      <div class="grid-eq">
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Matches Burned (&gt;105% CP)</span>
+            <span class="meta" id="matchSummary">—</span>
+          </div>
+          <div class="scroll-x" style="max-height:190px;overflow-y:auto;">
+            <table class="data" id="matchesTable">
+              <thead><tr><th>#</th><th class="num">Start</th><th class="num">Dur</th><th class="num">Avg W</th><th class="num">Peak W</th><th class="num">&gt;CP kJ</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Ingest Custom Telemetry</span>
+            <span class="meta">Single-power or Dual-BLE CSV</span>
+          </div>
+          <div class="dropzone" id="csvDropzone">Drop CSV here or click to load local file (stays in RAM)</div>
+          <input type="file" id="csvFileInput" accept=".csv,.txt" hidden />
+          <div class="meta mt" id="uploadStatus">No external file uploaded yet. Discovered local rides loaded read-only.</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VIEW 2: METROLOGY (Dual-Power Model Shootout + Lag Recovery + .zwo Generator) -->
+    <section id="view-metrology" class="view">
+      <div id="metrologyEmpty" class="empty-note" style="display:none;">
+        Active dataset is single-source. Switch to a dual-power dataset (e.g. <strong>KICKR CORE Follow-up</strong>, <strong>Synthetic Demo</strong>, or a <strong>Compare Run</strong>) for model shootout forensics.
+      </div>
+      <div id="metrologyBody">
+        <div class="verdict" id="metVerdict">—</div>
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-head">
+              <span class="label label-bright">Dual-Power Scatter &amp; Competing Models</span>
+              <div class="row">
+                <span class="meta">Bin:</span>
+                <select id="metWindow">
+                  <option value="5">5s</option>
+                  <option value="10" selected>10s</option>
+                  <option value="15">15s</option>
+                  <option value="30">30s</option>
+                </select>
+                <button id="zwoCalBtn" class="primary">Download .zwo</button>
+              </div>
+            </div>
+            <canvas id="metScatterCanvas" class="stage" width="760" height="360"></canvas>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <span class="label label-bright">Cross-Correlation Lag &amp; Residuals</span>
+              <span class="meta" id="metLagMeta">Lag: —</span>
+            </div>
+            <canvas id="metLagCanvas" class="stage" width="520" height="160"></canvas>
+            <div class="label mt mb">Winner Residual Profile (W)</div>
+            <canvas id="metResidCanvas" class="stage" width="520" height="160"></canvas>
+          </article>
+        </div>
+
+        <div class="grid-eq">
+          <article class="panel">
+            <div class="panel-head">
+              <span class="label label-bright">Model Shootout (Ranked by BIC)</span>
+              <span class="meta" id="metArtifactMeta">—</span>
+            </div>
+            <div class="scroll-x">
+              <table class="data" id="metModelsTable">
+                <thead><tr><th>Model</th><th>Equation</th><th class="num">RMSE</th><th class="num">CV</th><th class="num">R²</th><th class="num">BIC</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <span class="label label-bright">Linearization Trap (Slope Tuned at 200 W)</span>
+              <span class="meta">Why 0x5B drifts above 250 W</span>
+            </div>
+            <div class="scroll-x">
+              <table class="data" id="metTrapTable">
+                <thead><tr><th class="num">Pedal W</th><th class="num">Raw CORE</th><th class="num">Naive Slope</th><th class="num">Error W</th><th class="num">Error %</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Watt-Band Coverage &amp; Next Calibration Targets</span>
+            <span class="meta" id="metTargetHint">Recommended .zwo targets: —</span>
+          </div>
+          <div class="scroll-x">
+            <table class="data" id="metBandsTable">
+              <thead><tr><th>Band</th><th class="num">Range</th><th class="num">Bins</th><th class="num">Pedal W</th><th class="num">CORE W</th><th class="num">Delta W</th><th class="num">Delta %</th><th>Status</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VIEW 3: TWINSIM (Physics Optimal Pacing + Altitude/Wind + Ghost Duel) -->
+    <section id="view-twinsim" class="view">
+      <div class="grid-2">
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Course Profile &amp; Ghost Duel</span>
+            <div class="row">
+              <select id="courseSelect"></select>
+              <button id="gpxUploadBtn">Load GPX</button>
+              <input type="file" id="gpxFileInput" accept=".gpx,.xml" hidden />
+              <button id="zwoPaceBtn" class="primary">Export .zwo</button>
+            </div>
+          </div>
+          <canvas id="twinCanvas" class="stage" width="800" height="360"></canvas>
+          <div class="scrubber-bar">
+            <button id="duelPlayBtn">Run Ghost Duel</button>
+            <button id="duelResetBtn">Reset</button>
+            <span class="meta" id="duelReadout">Constant vs Optimal variable pacing (iso-energy).</span>
+            <span class="tag tag-ok" id="savedBadge">— s saved</span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Rider &amp; Atmospheric Physics</span>
+            <span class="meta" id="twinEnvMeta">ρ — kg/m³</span>
+          </div>
+          <div class="slider-field"><span class="label">System Mass</span><input type="range" id="simMass" min="55" max="125" step="1" value="82" /><span class="val" id="simMassVal">82 kg</span></div>
+          <div class="slider-field"><span class="label">CdA (Aero)</span><input type="range" id="simCda" min="0.20" max="0.45" step="0.01" value="0.30" /><span class="val" id="simCdaVal">0.30</span></div>
+          <div class="slider-field"><span class="label">Crr (Rolling)</span><input type="range" id="simCrr" min="0.0025" max="0.008" step="0.0005" value="0.004" /><span class="val" id="simCrrVal">0.0040</span></div>
+          <div class="slider-field"><span class="label">CP (FTP)</span><input type="range" id="simCp" min="150" max="420" step="5" value="250" /><span class="val" id="simCpVal">250 W</span></div>
+          <div class="slider-field"><span class="label">Target Avg</span><input type="range" id="simTarget" min="120" max="380" step="5" value="215" /><span class="val" id="simTargetVal">215 W</span></div>
+          <div class="slider-field"><span class="label">Headwind +/-</span><input type="range" id="simWind" min="-8" max="8" step="0.5" value="0" /><span class="val" id="simWindVal">0.0 m/s</span></div>
+          <div class="slider-field"><span class="label">Temp</span><input type="range" id="simTemp" min="-2" max="40" step="1" value="20" /><span class="val" id="simTempVal">20 °C</span></div>
+          <div class="row mt">
+            <label class="row" style="cursor:pointer;"><input type="checkbox" id="simAcclim" /> <span class="label">Altitude Acclimatized</span></label>
+            <button id="simRunBtn" class="primary">Recompute</button>
+          </div>
+          <div class="verdict mt" id="twinSummary">—</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VIEW 4: THERMAL (Sauna × Cycling Banister Impulse-Response + Breath Monolith) -->
+    <section id="view-thermal" class="view">
+      <div class="kpi-strip" id="thermalKpis">
+        <div class="kpi"><div class="label">Sauna Sessions</div><div class="kpi-val" id="thCount">—</div><div class="kpi-sub" id="th14d">Last 14d: —</div></div>
+        <div class="kpi"><div class="label">Heater Time</div><div class="kpi-val" id="thHrs">—</div><div class="kpi-sub" id="thCost">— kWh · $—</div></div>
+        <div class="kpi"><div class="label">Heat Index</div><div class="kpi-val" id="thHeat">—</div><div class="kpi-sub" id="thPlasma">Est +—% plasma</div></div>
+        <div class="kpi"><div class="label">Form (TSB)</div><div class="kpi-val" id="thTsb">—</div><div class="kpi-sub" id="thCtl">CTL — · ATL —</div></div>
+        <div class="kpi"><div class="label">14d Forecast</div><div class="kpi-val" id="thProjHeat">—</div><div class="kpi-sub" id="thProjTsb">TSB —</div></div>
+      </div>
+
+      <div class="grid-2">
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Banister Fitness / Fatigue &amp; Heat Acclimation (56d)</span>
+            <span class="meta">Vertical dashed line = TODAY</span>
+          </div>
+          <canvas id="thermalCanvas" class="stage" width="800" height="330"></canvas>
+          <div class="row mt">
+            <span class="label">What-If Planner:</span>
+            <button data-plan="ride:1:70">+ Ride D+1 (70 TSS)</button>
+            <button data-plan="sauna:1:28">+ Sauna D+1 (28m)</button>
+            <button data-plan="sauna:3:30">+ Sauna D+3 (30m)</button>
+            <button data-plan="ride:4:95">+ Ride D+4 (95 TSS)</button>
+            <button id="planClearBtn">Clear</button>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Sauna Breath Monolith</span>
+            <div class="row">
+              <select id="breathPattern">
+                <option value="box">Box 4-4-4-4</option>
+                <option value="calm">Calm 4-7-8</option>
+                <option value="coh">Coherent 5-5</option>
+              </select>
+              <button id="breathToggleBtn">Start</button>
+            </div>
+          </div>
+          <canvas id="breathCanvas" class="stage" width="380" height="270"></canvas>
+          <div class="meta mt" id="breathMeta">Target: 3–4x / wk · 25–30 min post-ride · pair with Sauna audio mode.</div>
+        </article>
+      </div>
+
+      <article class="panel">
+        <div class="panel-head">
+          <span class="label label-bright">Recent Sauna Heater Ledger (Read-Only)</span>
+          <span class="meta">Heater log = kWh/cost only · body exposure est. 2–3×15–20m (1h warmup, forgotten shutoffs ignored)</span>
+        </div>
+        <div class="scroll-x" style="max-height:200px;overflow-y:auto;">
+          <table class="data" id="saunaTable">
+            <thead><tr><th>Start</th><th class="num">Heater</th><th class="num">Est Exp</th><th class="num">kWh</th><th class="num">USD</th><th>Note</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- VIEW 5: SPECTRUM (FFT Spectral Microscope + Markov Matrix + Binary Entropy/Bigram Terrain) -->
+    <section id="view-spectrum" class="view">
+      <div class="grid-2">
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">FFT Power Spectral Density</span>
+            <span class="meta" id="psdMeta">Peak period: — · Centroid: —</span>
+          </div>
+          <canvas id="psdCanvas" class="stage" width="760" height="250"></canvas>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">7×7 Zone Markov Transition Matrix</span>
+            <span class="meta" id="markovMeta">P(Z_t+1 | Z_t)</span>
+          </div>
+          <canvas id="markovCanvas" class="stage" width="360" height="250"></canvas>
+        </article>
+      </div>
+
+      <article class="panel">
+        <div class="panel-head">
+          <span class="label label-bright">Binary / Firmware Entropy &amp; Bigram Terrain</span>
+          <div class="row">
+            <select id="binarySelect"></select>
+            <button id="binUploadBtn">Inspect Local File</button>
+            <input type="file" id="binFileInput" hidden />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:0;">
+          <div>
+            <canvas id="entropyCanvas" class="stage" width="740" height="260"></canvas>
+            <div class="meta mt" id="binaryMeta">Load a firmware image or local binary to map code, tables, strings, crypto, and erased flash.</div>
+          </div>
+          <div>
+            <canvas id="bigramCanvas" class="stage" width="300" height="260"></canvas>
+            <div class="meta mt">64×64 byte-transition Markov diagraph (x = byte[n], y = byte[n+1]).</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- VIEW 6: ORACLE (N-of-1 ML Lab: Personal Banister, Readiness CV, True Grit Matrix & 1-Tap Check-ins) -->
+    <section id="view-oracle" class="view">
+      <div class="kpi-strip" id="oracleKpis">
+        <div class="kpi"><div class="label">True Grit 50</div><div class="kpi-val" id="orTgDays">—</div><div class="kpi-sub" id="orGiDays">Girona —</div></div>
+        <div class="kpi"><div class="label">Live eFTP</div><div class="kpi-val" id="orEftp">—</div><div class="kpi-sub" id="orWeight">Weight —</div></div>
+        <div class="kpi"><div class="label">Load State</div><div class="kpi-val" id="orTsb">—</div><div class="kpi-sub" id="orCtlAtl">CTL — · ATL —</div></div>
+        <div class="kpi"><div class="label">2026 Streams</div><div class="kpi-val" id="orStreams">—</div><div class="kpi-sub" id="orSteady">— steady</div></div>
+        <div class="kpi"><div class="label">Median Drift</div><div class="kpi-val" id="orDrift">—</div><div class="kpi-sub" id="orEf">Avg EF —</div></div>
+        <div class="kpi"><div class="label">Readiness CV</div><div class="kpi-val" id="orCvR2">—</div><div class="kpi-sub" id="orCvGain">vs naive —</div></div>
+      </div>
+
+      <div class="grid-2">
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Walk-Forward Banister Fit (2020–24 → 2025–26)</span>
+            <button id="orRefreshBtn">Refit Models</button>
+          </div>
+          <canvas id="orBanisterCanvas" class="stage" width="760" height="235"></canvas>
+          <div class="verdict mt" id="orBanisterVerdict">Loading N-of-1 fit…</div>
+          <div class="scroll-x mt">
+            <table class="data" id="orModalityTable">
+              <thead><tr><th>Modality</th><th class="num">Days</th><th class="num">TSS Share</th><th class="num">β (W)</th><th class="num">W / 10 CTL</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Daily Decision Engine &amp; True Grit W/kg</span>
+            <span class="meta" id="orGateState">Sleep EWMA — · RHR — · HRV —</span>
+          </div>
+          <div class="verdict" id="orDecisionWhy">—</div>
+          <div id="orOptions" class="mt" style="display:grid;gap:6px;"></div>
+          <div class="mt">
+            <div class="label" style="margin-bottom:4px;">W/kg Matrix (Target: 4.00 W/kg = ~272 W @ 150 lb)</div>
+            <table class="data" id="orWkgTable">
+              <thead><tr><th>Power</th><th class="num">159.6 lb</th><th class="num">155.0 lb</th><th class="num">150.0 lb</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="mt">
+            <div class="label" style="margin-bottom:4px;">Next 7 Days (Intervals Calendar)</div>
+            <div class="scroll-x" style="max-height:110px;overflow-y:auto;">
+              <table class="data" id="orUpcomingTable">
+                <thead><tr><th>Date</th><th>Session</th><th class="num">Load</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">Readiness Predictor (EF Actual vs OOF Pred)</span>
+            <span class="meta" id="orReadinessMeta">Blocked 5-fold CV</span>
+          </div>
+          <canvas id="orReadinessCanvas" class="stage" width="600" height="220"></canvas>
+          <div class="verdict mt" id="orReadinessVerdict">—</div>
+          <div class="scroll-x mt" style="max-height:180px;overflow-y:auto;">
+            <table class="data" id="orFeatureTable">
+              <thead><tr><th>Feature</th><th class="num">Std Weight</th><th class="num">Coverage</th><th>Status</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <span class="label label-bright">1-Tap Check-In (Closes Blind Spots)</span>
+            <span class="meta" id="orCheckinMeta">Saved locally to xenolith/data/checkins.jsonl</span>
+          </div>
+          <form id="orCheckinForm" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+            <label class="meta">Date<input type="date" id="ciDate" value="2026-12-19" style="width:100%;" /></label>
+            <label class="meta">RPE (1–10)<input type="number" id="ciRpe" min="1" max="10" placeholder="7" style="width:100%;" /></label>
+            <label class="meta">Legs (1–5)<input type="number" id="ciLegs" min="1" max="5" placeholder="4" style="width:100%;" /></label>
+            <label class="meta">Carbs g/hr<input type="number" id="ciCarbs" min="0" max="150" placeholder="60" style="width:100%;" /></label>
+            <label class="meta">Fuel<select id="ciFuel" style="width:100%;"><option value="">—</option><option value="low">low</option><option value="ok">ok</option><option value="high">high</option></select></label>
+            <label class="meta">Cough (0–2)<select id="ciCough" style="width:100%;"><option value="0">0 quiet</option><option value="1">1 mild</option><option value="2">2 active</option></select></label>
+            <label class="meta">Weight lb<input type="number" step="0.1" id="ciWeight" placeholder="159.0" style="width:100%;" /></label>
+            <label class="meta">Sauna min<input type="number" min="0" max="180" id="ciSauna" placeholder="45" style="width:100%;" /></label>
+            <label class="meta" style="display:flex;align-items:flex-end;gap:6px;padding-bottom:4px;"><input type="checkbox" id="ciShift" /> ICU shift</label>
+            <label class="meta" style="grid-column:span 2;">Note<input type="text" id="ciNote" placeholder="sleep felt solid, heavy calves…" style="width:100%;" /></label>
+            <button type="submit" class="active" style="align-self:end;">Save &amp; Refit</button>
+          </form>
+          <div class="mt">
+            <div class="label" style="margin-bottom:4px;">Data Coverage Scorecard</div>
+            <div id="orCoverageBars" style="display:grid;gap:5px;"></div>
+          </div>
+          <div class="scroll-x mt" style="max-height:110px;overflow-y:auto;">
+            <table class="data" id="orCheckinTable">
+              <thead><tr><th>Date</th><th class="num">RPE</th><th class="num">Legs</th><th>Fuel</th><th>Shift</th><th>Note</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <article class="panel mt">
+        <div class="panel-head">
+          <span class="label label-bright">Recent 2026 1-Second Stream Telemetry</span>
+          <span class="meta">Read-only from intervals-icu-data/streams_2026/</span>
+        </div>
+        <div class="scroll-x" style="max-height:220px;overflow-y:auto;">
+          <table class="data" id="orStreamsTable">
+            <thead><tr><th>Date</th><th>Ride</th><th class="num">NP</th><th class="num">HR</th><th class="num">VI</th><th class="num">EF</th><th class="num">Drift</th><th class="num">Cad Δ</th><th class="num">Matches</th><th class="num">Min W'bal</th><th class="num">°C</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="dock">
+    <span><strong>XENOLITH</strong> · Zero-dependency local observatory · read-only against existing logs</span>
+    <span id="dockState">Press <strong>1–6</strong> views · <strong>/</strong> cmd · <strong>M</strong> audio · <strong>Space</strong> play</span>
+  </footer>
+
+  <!-- Command Palette -->
+  <div class="modal-backdrop" id="paletteBackdrop">
+    <div class="palette">
+      <input type="text" id="paletteInput" placeholder="Jump to view, dataset, polarity, or export…" />
+      <div class="palette-list" id="paletteList"></div>
+    </div>
+  </div>
+
+  <script src="synth.js"></script>
+  <script src="renderers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

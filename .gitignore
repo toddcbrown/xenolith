@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Runtime logs & OS junk
+*.log
+.DS_Store
+
+# Personal ride data & check-ins (keep local only)
+data/streams_features_2026.json
+data/checkins.jsonl
+data/*.json.gz
+intervals-icu-data/
